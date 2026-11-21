@@ -342,13 +342,6 @@ It displays:
 
 ---
 
-## Documentation
-
-- [Full Runbook](docs/RUNBOOK.md) — step-by-step deployment guide.
-- [Feed Configuration Reference](docs/FEEDS.md) — detailed explanation of all supported feeds and transforms.
-
----
-
 ## Contributing
 
 Contributions are welcome! Please open an issue or submit a pull request.
