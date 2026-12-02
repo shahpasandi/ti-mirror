@@ -1,28 +1,23 @@
-# Virtual environments
-venv/
+# ─── Secrets & Runtime Config ───────────────────────────────
 .env
-
-# Secrets (NEVER commit these)
-config/feeds.yaml
-config/suppression.yaml
 feeds.yaml
 suppression.yaml
-*.key
-*.pem
+feeds.yaml.save
+*.bak
+*.pre-dotenv
+*.raw
 
-# Logs
-*.log
-logs/
-
-# Python cache
+# ─── Python ─────────────────────────────────────────────────
 __pycache__/
-*.pyc
-.pytest_cache/
+*.py[cod]
+*.egg-info/
+venv/
+.venv/
 
-# System files
+# ─── Logs & Temp ────────────────────────────────────────────
+*.log
+*.tmp
+
+# ─── OS ─────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db
-
-# Temporary files
-*.tmp
-*.raw

@@ -1,11 +1,24 @@
 # ─────────────────────────────────────────────────────────────
-# TI Mirror — Example Feed Configuration
-# Copy this file to feeds.yaml and replace placeholders.
+# TI Mirror — Feed Configuration (v2.1)
 # ─────────────────────────────────────────────────────────────
 
 feeds:
 
   # ─── Threat Feeds (IP, simple) ─────────────────────────────
+
+  afta_ip:
+    url: "https://afta.gov.ir/uploads/IP/AFTA_IOC_IPs.txt"
+    filename: "afta_ip.txt"
+    enabled: true
+    transform: [strip_comments]
+    notes: "AFTA — Iran national CERT IP feed (Static URL)"
+
+  afta_domain:
+    url: "https://afta.gov.ir/uploads/DOMAIN/AFTA_IOC_DOMAINs.txt"
+    filename: "afta_domain.txt"
+    enabled: true
+    transform: [strip_comments]
+    notes: "AFTA — Iran national CERT Domain feed (Static URL)"
 
   emerging_threats_compromised_ips:
     url: "https://rules.emergingthreats.net/blockrules/compromised-ips.txt"
@@ -34,6 +47,13 @@ feeds:
     transform: [strip_comments]
     notes: "Blocklist.de all attackers"
 
+  ipsum_l4:
+    url: "https://raw.githubusercontent.com/stamparm/ipsum/master/levels/4.txt"
+    filename: "ipsum_l4.txt"
+    enabled: false
+    transform: [strip_comments]
+    notes: "IPsum Level 4"
+
   spamhaus_drop:
     url: "https://www.spamhaus.org/drop/drop.txt"
     filename: "spamhaus_drop.txt"
@@ -41,7 +61,15 @@ feeds:
     transform: [strip_semicolon, strip_inline_semicolon]
     notes: "Spamhaus DROP (cleaned)"
 
-  # ─── Feodo (CSV, extract dst_ip) — Disabled ────────────────
+  binary_defense:
+    url: "https://www.binarydefense.com/banlist.txt"
+    filename: "binary_defense.txt"
+    enabled: false
+    transform: [strip_comments]
+    notes: "Binary Defense banlist"
+
+  # ─── Feodo (CSV, extract dst_ip) ───────────────────────────
+
   feodo:
     url: "https://feodotracker.abuse.ch/downloads/ipblocklist.csv"
     filename: "feodo.csv"
@@ -50,23 +78,26 @@ feeds:
     transform: [feodo_extract_ip]
     notes: "Feodo Tracker — botnet C2 IPs (CSV parsed)"
 
-  # ─── URL Feeds (URLhaus) — Disabled ────────────────────────
+  # ─── URL Feeds (URLhaus) ───────────────────────────────────
+
   urlhaus:
-    url: "https://urlhaus-api.abuse.ch/v2/files/exports/YOUR_ABUSECH_AUTH_KEY/recent.csv"
+    url: "https://urlhaus-api.abuse.ch/v2/files/exports/${URLHAUS_EXPORT_TOKEN}/recent.csv"
     filename: "urlhaus.txt"
     enabled: false
     transform: [strip_comments, urlhaus_extract_url]
     notes: "URLhaus — recent malicious URLs (extracted column 3)"
 
-  # ─── Hash Feeds (MalwareBazaar) — Disabled ─────────────────
+  # ─── Hash Feeds (MalwareBazaar) ────────────────────────────
+
   malwarebazaar_hash:
-    url: "https://mb-api.abuse.ch/v2/files/exports/YOUR_ABUSECH_AUTH_KEY/recent.csv"
+    url: "https://mb-api.abuse.ch/v2/files/exports/${MALWAREBAZAAR_EXPORT_TOKEN}/recent.csv"
     filename: "malwarebazaar_sha256.txt"
     enabled: false
     transform: [strip_comments]
     notes: "MalwareBazaar SHA256 hashes (disabled — 403)"
 
-  # ─── Certificate Feeds (SSLBL) — Disabled ──────────────────
+  # ─── Certificate Feeds (SSLBL) ─────────────────────────────
+
   sslbl_ssl:
     url: "https://sslbl.abuse.ch/blacklist/sslblacklist.csv"
     filename: "sslbl_certs.csv"
@@ -75,11 +106,9 @@ feeds:
     notes: "Abuse.ch SSL Blacklist — certificates"
 
   # ─── I-BlockList (custom transform) ────────────────────────
-  # Obtain your personalized URLs from iblocklist.com after login.
-  # Format: http://list.iblocklist.com/?list=<LIST_ID>&username=<USER>&pin=<PIN>
 
   iblocklist_dshield:
-    url: "http://list.iblocklist.com/?list=YOUR_LIST_ID&fileformat=p2p&archiveformat=gz&username=YOUR_USERNAME&pin=YOUR_PIN"
+    url: "http://list.iblocklist.com/?list=xpbqleszmajjesnzddhv&fileformat=p2p&archiveformat=gz&username=${IBLOCKLIST_USERNAME}&pin=${IBLOCKLIST_PIN}"
     filename: "iblocklist_dshield.txt"
     enabled: true
     decompress: gzip
@@ -88,7 +117,7 @@ feeds:
     notes: "I-BlockList — DShield"
 
   iblocklist_bogon:
-    url: "http://list.iblocklist.com/?list=YOUR_LIST_ID&fileformat=p2p&archiveformat=gz&username=YOUR_USERNAME&pin=YOUR_PIN"
+    url: "http://list.iblocklist.com/?list=gihxqmhyunbxhbmgqrla&fileformat=p2p&archiveformat=gz&username=${IBLOCKLIST_USERNAME}&pin=${IBLOCKLIST_PIN}"
     filename: "iblocklist_bogon.txt"
     enabled: true
     decompress: gzip
@@ -97,7 +126,7 @@ feeds:
     notes: "I-BlockList — Bogon"
 
   iblocklist_hijacked:
-    url: "http://list.iblocklist.com/?list=YOUR_LIST_ID&fileformat=p2p&archiveformat=gz&username=YOUR_USERNAME&pin=YOUR_PIN"
+    url: "http://list.iblocklist.com/?list=usrcshglbiilevmyfhse&fileformat=p2p&archiveformat=gz&username=${IBLOCKLIST_USERNAME}&pin=${IBLOCKLIST_PIN}"
     filename: "iblocklist_hijacked.txt"
     enabled: true
     decompress: gzip
@@ -106,7 +135,7 @@ feeds:
     notes: "I-BlockList — Hijacked"
 
   iblocklist_webexploit:
-    url: "http://list.iblocklist.com/?list=YOUR_LIST_ID&fileformat=p2p&archiveformat=gz&username=YOUR_USERNAME&pin=YOUR_PIN"
+    url: "http://list.iblocklist.com/?list=ghlzqtqxnzctvvajwwag&fileformat=p2p&archiveformat=gz&username=${IBLOCKLIST_USERNAME}&pin=${IBLOCKLIST_PIN}"
     filename: "iblocklist_webexploit.txt"
     enabled: true
     decompress: gzip
@@ -150,7 +179,28 @@ feeds:
     enabled: true
     notes: "Cisco Umbrella top 1M (ZIP)"
 
-  # ─── CDN IP Ranges (from GitHub/Google) ────────────────────
+  # ─── Disabled ──────────────────────────────────────────────
+
+  sans_block:
+    url: "https://isc.sans.edu/block.txt"
+    filename: "sans_block.txt"
+    enabled: false
+    notes: "SANS ISC (403)"
+
+  threatfox:
+    url: "https://threatfox-api.abuse.ch/v2/files/exports/${THREATFOX_EXPORT_TOKEN}/full.csv.zip"
+    filename: "threatfox_full.csv"
+    enabled: false
+    decompress: zip
+    notes: "ThreatFox (403)"
+
+  alexa_top_one_million_sites:
+    url: "https://s3.amazonaws.com/alexa-static/top-1m.csv.zip"
+    filename: "alexa_top_1m.csv.zip"
+    enabled: false
+    notes: "Alexa (discontinued)"
+
+# ─── CDN IP Ranges (from GitHub Mirror) ──────────────────────
 
   cloudflare_ips:
     url: "https://raw.githubusercontent.com/rezmoss/cloud-provider-ip-addresses/main/cloudflare/cloudflare_ips.txt"

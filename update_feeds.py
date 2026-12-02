@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-TI Mirror — Feed Downloader with Structure-Aware Suppression (v2.6)
-Supports TXT, CSV, and JSON files for suppression.
+TI Mirror — Feed Downloader with Structure-Aware Suppression (v2.7)
++ .env support for secrets (python-dotenv)
++ ${VAR} expansion in feeds.yaml and suppression.yaml
 """
 
 import gzip
@@ -19,6 +20,7 @@ from pathlib import Path
 
 import httpx
 import yaml
+from dotenv import load_dotenv
 
 
 # ─── Configuration ───────────────────────────────────────────
@@ -26,11 +28,12 @@ BASE_DIR       = Path("/opt/ti-mirror")
 FEEDS_DIR      = Path("/var/www/html/feeds")
 CONFIG_FILE    = BASE_DIR / "feeds.yaml"
 SUPP_FILE      = BASE_DIR / "suppression.yaml"
+ENV_FILE       = BASE_DIR / ".env"
 LOG_FILE       = Path("/var/log/ti-mirror.log")
 METADATA_FILE  = FEEDS_DIR / "_metadata.json"
 
 HTTP_TIMEOUT   = 180
-USER_AGENT     = "TI-Mirror/2.6 (+internal)"
+USER_AGENT     = "TI-Mirror/2.7 (+internal)"
 MAX_RETRIES    = 3
 RETRY_DELAY    = 30
 
@@ -52,6 +55,33 @@ if sys.stdout.isatty():
     log.addHandler(console)
 
 
+# ─── Load .env (after logging ready) ────────────────────────
+if ENV_FILE.exists():
+    load_dotenv(dotenv_path=ENV_FILE, override=False)
+    log.info(f"Loaded environment variables from {ENV_FILE}")
+else:
+    log.warning(f".env file not found at {ENV_FILE} — using process env only")
+
+
+# ─── Env var expansion: ${VAR} and ${VAR:-default} ──────────
+_ENV_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(:-([^}]*))?\}")
+
+
+def expand_env_vars(data):
+    """Recursively replace ${VAR} / ${VAR:-default} in dict/list/str."""
+    if isinstance(data, dict):
+        return {k: expand_env_vars(v) for k, v in data.items()}
+    if isinstance(data, list):
+        return [expand_env_vars(v) for v in data]
+    if isinstance(data, str):
+        def _repl(m):
+            var = m.group(1)
+            default = m.group(3) if m.group(3) is not None else ""
+            return os.environ.get(var, default)
+        return _ENV_RE.sub(_repl, data)
+    return data
+
+
 # ─── Helpers ─────────────────────────────────────────────────
 def load_config() -> dict:
     if not CONFIG_FILE.exists():
@@ -62,6 +92,17 @@ def load_config() -> dict:
     if not isinstance(cfg, dict) or "feeds" not in cfg:
         log.error("Invalid config: missing top-level 'feeds' key")
         sys.exit(1)
+
+    cfg = expand_env_vars(cfg)
+
+    # Warn about any unresolved placeholders in enabled feeds
+    for feed_name, spec in cfg["feeds"].items():
+        if not spec.get("enabled", True):
+            continue
+        url = spec.get("url", "")
+        if not url or "${" in url:
+            log.warning(f"{feed_name}: URL still contains unresolved placeholders: {url}")
+
     return cfg
 
 
@@ -70,7 +111,8 @@ def load_suppression() -> dict:
         log.warning(f"Suppression file not found: {SUPP_FILE}")
         return {}
     with SUPP_FILE.open("r") as f:
-        return yaml.safe_load(f)
+        supp = yaml.safe_load(f)
+    return expand_env_vars(supp) if supp else {}
 
 
 def ensure_dirs() -> None:
@@ -115,15 +157,13 @@ def detect_indicator_type(value: str) -> str:
 
 # ─── Core Suppression Logic ──────────────────────────────────
 def is_suppressed_value(val: str, supp: dict, cdn_ips: set) -> bool:
-    """Check if a single value should be suppressed. Supports substring matching."""
     if not val:
         return False
-    
+
     ind_type = detect_indicator_type(val)
     allowlist = supp.get("allowlist", {}) or {}
     denylist = supp.get("denylist", {}) or {}
 
-    # 1. Check CDN IPs
     if ind_type == "ip":
         try:
             if str(ipaddress.ip_address(val)) in cdn_ips:
@@ -131,9 +171,7 @@ def is_suppressed_value(val: str, supp: dict, cdn_ips: set) -> bool:
         except ValueError:
             pass
 
-    # 2. Check Allowlist
-    patterns = allowlist.get(ind_type, [])
-    for pattern in patterns:
+    for pattern in allowlist.get(ind_type, []):
         if ind_type == "ip":
             try:
                 if "/" in pattern:
@@ -144,13 +182,10 @@ def is_suppressed_value(val: str, supp: dict, cdn_ips: set) -> bool:
             except ValueError:
                 pass
         else:
-            regex_pattern = fnmatch.translate(pattern)
-            if re.search(regex_pattern, val):
+            if re.search(fnmatch.translate(pattern), val):
                 return True
 
-    # 3. Check Denylist
-    patterns = denylist.get(ind_type, [])
-    for pattern in patterns:
+    for pattern in denylist.get(ind_type, []):
         if ind_type == "ip":
             try:
                 if "/" in pattern:
@@ -161,15 +196,13 @@ def is_suppressed_value(val: str, supp: dict, cdn_ips: set) -> bool:
             except ValueError:
                 pass
         else:
-            regex_pattern = fnmatch.translate(pattern)
-            if re.search(regex_pattern, val):
+            if re.search(fnmatch.translate(pattern), val):
                 return True
 
     return False
 
 
 def apply_suppression_json(data: any, supp: dict, cdn_ips: set) -> any:
-    """Recursively traverse JSON and remove suppressed string values."""
     if isinstance(data, dict):
         new_dict = {}
         for k, v in data.items():
@@ -189,7 +222,6 @@ def apply_suppression_json(data: any, supp: dict, cdn_ips: set) -> any:
 
 
 def apply_suppression(content: bytes, spec: dict, supp: dict, cdn_ips: set, name: str) -> bytes:
-    """Route suppression based on file type."""
     file_type = spec.get("file_type", "text")
 
     if file_type == "json":
@@ -205,7 +237,6 @@ def apply_suppression(content: bytes, spec: dict, supp: dict, cdn_ips: set, name
             log.warning(f"  {name}: failed to parse JSON for suppression: {e}")
             return content
 
-    # Default: line-by-line (TXT, CSV)
     out_lines = []
     for line in content.splitlines(keepends=False):
         val = line.decode("utf-8", errors="ignore").strip()
@@ -454,7 +485,7 @@ def main() -> int:
                         line = line.strip()
                         if line:
                             cdn_ips.add(line)
-    
+
     log.info(f"Loaded {len(cdn_ips)} CDN IPs from suppression sources")
 
     results = []

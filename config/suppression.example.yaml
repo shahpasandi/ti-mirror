@@ -1,7 +1,5 @@
-# ─────────────────────────────────────────────────────────────
-# TI Mirror — Example Suppression Configuration
-# Copy this file to suppression.yaml and edit as needed.
-# ─────────────────────────────────────────────────────────────
+# /opt/ti-mirror/suppression.yaml
+# Generic Suppression Rules for TI-Mirror
 
 allowlist:
   ip:
@@ -14,14 +12,17 @@ allowlist:
   url: []
 
 denylist:
-  ip: []
+  ip:
+    - "9.9.9.9"
+    - "1.1.1.1"
   domain:
     - "*.microsoft.com"
     - "*.windowsupdate.com"
+    - "*.cloudflare.com"
   hash: []
   url: []
 
-# CDN Feeds: These files will be treated as denylist sources.
+# CDN Feeds: Files from these feeds will be automatically treated as denylist.
 cdn_feeds:
   - "cloudflare_ips"
   - "aws_ips"
